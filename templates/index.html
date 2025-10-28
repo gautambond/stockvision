@@ -1,0 +1,102 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>StockVision</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}?v={{ ASSET_VERSION }}" />
+</head>
+<body>
+  <div id="loading-overlay"><div class="spinner"></div><div class="loading-text">Processing...</div></div>
+  <div class="container">
+    <header class="app-header">
+      <div class="brand">
+        <h1>StockVision</h1>
+        <span class="badge">Deep Learning</span>
+      </div>
+      <div class="subtitle">Deep learning based web application to forecast stock prices</div>
+    </header>
+
+    <section class="card form-card">
+      <form method="POST" id="predict-form">
+        <div class="form-grid">
+          <div class="form-group">
+            <label for="symbol">Symbol</label>
+            <input id="symbol" type="text" name="symbol" placeholder="e.g., AAPL" value="{{ symbol or '' }}" required>
+          </div>
+          <div class="form-group">
+            <label for="start">Start Date</label>
+            <input id="start" type="date" name="start" value="{{ start or '' }}" required>
+          </div>
+          <div class="form-group">
+            <label for="end">End Date</label>
+            <input id="end" type="date" name="end" value="{{ end or '' }}" required>
+          </div>
+          <div class="form-group">
+            <label for="horizon">Horizon (days)</label>
+            <input id="horizon" type="number" name="horizon" min="1" max="60" value="{{ horizon or 14 }}" title="Forecast horizon (days)">
+          </div>
+          <div class="form-actions">
+            <button class="btn btn-primary" type="submit">Predict</button>
+          </div>
+        </div>
+      </form>
+      <div class="messages">
+        {% with msgs = get_flashed_messages(with_categories=true) %}
+          {% if msgs %}
+            {% for category, msg in msgs %}
+              <div class="alert {{ category }}">{{ msg }}</div>
+            {% endfor %}
+          {% endif %}
+        {% endwith %}
+      </div>
+    </section>
+
+    {% if not metrics %}
+    <section class="card howto" id="how-to">
+      <h3 style="margin-top:0">How to use</h3>
+      <ul>
+        <li>Use Yahoo Finance ticker symbols. For NSE (India) stocks, append <code>.NS</code> (e.g., <code>SBIN.NS</code>, <code>TCS.NS</code>, <code>INFY.NS</code>).</li>
+        <li>Select a Start and End date with enough history. More data generally improves stability.</li>
+        <li>Set Horizon (days) for the forecast length. 7–14 works well; longer horizons become more uncertain.</li>
+        <li>After submitting, a plot will be generated along with accuracy metrics (R², MAPE) computed on the test set.</li>
+      </ul>
+    </section>
+    {% endif %}
+
+    {% if metrics %}
+    <section class="card result-card">
+      <div class="result-header">
+        <div class="prediction-value">Accuracy</div>
+      </div>
+      <div class="metrics-grid">
+        <div class="stat"><div class="label">R²</div><div class="value">{{ '%.3f'|format(metrics.r2) if metrics and metrics.r2==metrics.r2 else 'NA' }}</div></div>
+        <div class="stat"><div class="label">MAPE</div><div class="value">{{ '%.2f%%'|format(metrics.mape) if metrics and metrics.mape==metrics.mape else 'NA' }}</div></div>
+      </div>
+      {% if plot_path %}
+      <div class="plot-wrap" style="margin-top:12px">
+        <img src="/{{ plot_path }}" alt="Prediction Plot" />
+      </div>
+      {% endif %}
+    </section>
+    {% endif %}
+  </div>
+
+  <footer class="footer">
+    <div class="footer-content">
+      Built by <strong>Sujal Thakuri</strong> • For educational purpose only. Do not use to make financial decisions.
+    </div>
+  </footer>
+
+  <script>
+    const form = document.getElementById('predict-form');
+    const overlay = document.getElementById('loading-overlay');
+    form?.addEventListener('submit', () => {
+      if (overlay) overlay.style.display = 'flex';
+    });
+    window.addEventListener('pageshow', () => {
+      if (overlay) overlay.style.display = 'none';
+    });
+  </script>
+</body>
+</html>

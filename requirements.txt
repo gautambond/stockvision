@@ -1,0 +1,11 @@
+Flask
+yfinance
+pandas
+numpy
+matplotlib
+torch
+scikit-learn
+gunicorn
+torchvision
+torchaudio
+
